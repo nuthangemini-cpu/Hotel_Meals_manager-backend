@@ -13,6 +13,7 @@ from apps.hotels.serializers import (
 from apps.hotels.services import (
     delete_menu_item,
     get_or_create_hotel,
+    sync_dining_locations,
     update_hotel_settings,
     upsert_menu_item,
 )
@@ -59,8 +60,17 @@ class HotelSettingsView(APIView):
 class DiningLocationListView(generics.ListAPIView):
     permission_classes = [IsAuthenticatedBusinessUser]
     serializer_class = DiningLocationSerializer
-    queryset = DiningLocation.objects.all()
     pagination_class = None
+
+    def get_queryset(self):
+        if not DiningLocation.objects.exists():
+            hotel = get_or_create_hotel()
+            sync_dining_locations(
+                hotel,
+                hotel.billing_settings.table_count,
+                hotel.billing_settings.room_count,
+            )
+        return DiningLocation.objects.all()
 
 
 class MenuCategoryViewSet(viewsets.ModelViewSet):

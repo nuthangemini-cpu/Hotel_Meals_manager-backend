@@ -297,16 +297,31 @@ def build_seven_day_forecast(today_date: date | None = None) -> dict:
     active_days = [d for d in analytics["dailySeries"] if d["sales"] > 0]
 
     has_sufficient_history = len(active_days) >= 3
-    avg_daily_sales = (
-        Decimal(str(sum(d["sales"] for d in active_days))) / Decimal(len(active_days))
-        if active_days
-        else Decimal("32000.00")
-    )
-    avg_daily_guests = (
-        sum(d["guests"] for d in active_days) / len(active_days)
-        if active_days
-        else 68.0
-    )
+    if len(active_days) == 0:
+        days = []
+        for i in range(1, 8):
+            target = today + timedelta(days=i)
+            days.append(
+                {
+                    "date": target.isoformat(),
+                    "label": target.strftime("%d %b"),
+                    "estimated_guests": 0,
+                    "expected_sales": 0.0,
+                    "estimated_ingredient_expenses": 0.0,
+                    "estimated_operating_expenses": 0.0,
+                    "estimated_total_expenses": 0.0,
+                    "expected_profit": 0.0,
+                    "confidence_note": "No historical sales data available yet",
+                }
+            )
+        return {
+            "confidence_status": "insufficient_data",
+            "historical_active_days": 0,
+            "days": days,
+        }
+
+    avg_daily_sales = Decimal(str(sum(d["sales"] for d in active_days))) / Decimal(len(active_days))
+    avg_daily_guests = sum(d["guests"] for d in active_days) / len(active_days)
 
     net_sales = to_decimal(analytics["netSales"])
     food_ratio = (to_decimal(analytics["foodExpenses"]) / net_sales) if net_sales > 0 else Decimal("0.34")

@@ -354,11 +354,12 @@ class HotelBackendTestSuite(APITestCase):
         self.assertEqual(comp_res.data["rows"][1]["priceDifference"], 30.0)
         self.assertGreater(comp_res.data["potentialMonthlySavings"], 0)
 
-        # Forecast
+        # Forecast (empty sales history returns insufficient_data without fabricated sales)
         fc_res = self.client.get("/api/v1/forecast/seven-day/")
         self.assertEqual(fc_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(fc_res.data["days"]), 7)
-        self.assertEqual(fc_res.data["confidence_status"], "low_confidence_baseline")
+        self.assertEqual(fc_res.data["confidence_status"], "insufficient_data")
+        self.assertEqual(fc_res.data["days"][0]["expected_sales"], 0.0)
 
         # Audit logs are immutable (POST/DELETE not allowed)
         self.assertEqual(
